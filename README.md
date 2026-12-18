@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CityLight — Streetlight Fault Reporting
 
 A full-stack civic reporting app built with Next.js App Router, TypeScript, Tailwind CSS, Prisma, PostgreSQL, Auth.js credentials, Zod, and Leaflet/OpenStreetMap. It includes a public landing page, citizen registration and fault reporting, citizen report tracking, and a protected municipal operations dashboard.
@@ -55,3 +56,6 @@ prisma/seed.ts           Demo administrator, citizen, and report history
 public/demo/             Local illustrative demo report images
 data/uploads/            Private local citizen uploads (ignored by Git)
 ```
+=======
+# Streetlight-Report
+>>>>>>> 80ac49e11772f06434db6218d6ea7dbdbc371cd9
