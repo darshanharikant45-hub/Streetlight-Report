@@ -4,12 +4,13 @@ import Link from "next/link";
 import { loginAction, registerAction } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
-  const action = mode === "login" ? loginAction : registerAction;
+export function AuthForm({ mode }: { mode: "login" | "register" | "technician" }) {
+  const action = mode !== "register" ? loginAction : registerAction;
   const [state, formAction, pending] = useActionState(action, {});
   const isRegister = mode === "register";
   return (
     <form action={formAction}>
+      {mode === "technician" && <input type="hidden" name="portal" value="technician" />}
       {state.error && (
         <div className="form-error" role="alert">
           {state.error}
@@ -68,7 +69,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           "Sign in"
         )}
       </Button>
-      <p
+      {mode !== "technician" && <p
         style={{
           textAlign: "center",
           fontSize: 13,
@@ -80,7 +81,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <Link className="text-link" href={isRegister ? "/login" : "/register"}>
           {isRegister ? "Sign in" : "Create an account"}
         </Link>
-      </p>
+      </p>}
     </form>
   );
 }

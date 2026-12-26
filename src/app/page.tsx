@@ -19,7 +19,7 @@ export default async function Home() {
     ? "/register"
     : session.user.role === "ADMIN"
       ? "/admin"
-      : "/reports/new";
+      : session.user.role === "TECHNICIAN" ? "/technician" : "/reports/new";
   return (
     <>
       <SiteHeader />
@@ -42,11 +42,14 @@ export default async function Home() {
               </p>
               <div className="hero-actions">
                 <Link className="btn" href={reportHref}>
-                  Report a streetlight fault <ArrowRight size={17} />
+                  {session?.user.role === "TECHNICIAN" ? "View assigned repairs" : session?.user.role === "ADMIN" ? "Open dashboard" : "Report a streetlight fault"} <ArrowRight size={17} />
                 </Link>
                 <a className="btn btn-outline" href="#how-it-works">
                   See how it works
                 </a>
+                {!session && <Link className="btn btn-outline" href="/technician/login">
+                  Technician portal
+                </Link>}
               </div>
               <div className="hero-note">
                 A quick report helps make every trip home a little safer.
@@ -132,7 +135,7 @@ export default async function Home() {
                 </p>
               </div>
               <Link className="btn" href={reportHref}>
-                Make a report <ArrowRight size={17} />
+                {session?.user.role === "TECHNICIAN" ? "View assigned repairs" : session?.user.role === "ADMIN" ? "Open dashboard" : "Make a report"} <ArrowRight size={17} />
               </Link>
             </div>
           </div>

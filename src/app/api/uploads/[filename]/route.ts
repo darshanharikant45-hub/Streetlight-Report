@@ -25,11 +25,12 @@ export async function GET(
     return new NextResponse("Not found", { status: 404 });
   const upload = await db.imageUpload.findUnique({
     where: { filename },
-    include: { report: { select: { reporterId: true } } },
+    include: { report: { select: { reporterId: true, technicianId: true } } },
   });
   if (
     !upload?.report ||
-    (user.role !== "ADMIN" && upload.report.reporterId !== session.user.id)
+    (user.role !== "ADMIN" && upload.report.reporterId !== session.user.id &&
+      !(user.role === "TECHNICIAN" && upload.report.technicianId === session.user.id))
   )
     return new NextResponse("Not found", { status: 404 });
   try {

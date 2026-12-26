@@ -1,52 +1,9 @@
 "use server";
-import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { reportSchema, statusSchema } from "@/lib/validation";
+import { statusSchema } from "@/lib/validation";
 import { requireUser } from "@/lib/access";
-
-export async function createReport(formData: FormData) {
-  const user = await requireUser("CITIZEN");
-  const parsed = reportSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect("/reports/new?error=details");
-  const filename = parsed.data.photoPath.split("/").pop()!;
-  const image = await db.imageUpload.findUnique({ where: { filename } });
-  if (!image || image.uploadedById !== user.id || image.reportId)
-    redirect("/reports/new?error=photo");
-  const ref = `SL-${new Date().getFullYear()}-${String(randomInt(0, 1000000)).padStart(6, "0")}`;
-  let report;
-  try {
-    report = await db.$transaction(async (tx) => {
-      const created = await tx.faultReport.create({
-        data: {
-          ...parsed.data,
-          reporterId: user.id,
-          reference: ref,
-          history: {
-            create: {
-              toStatus: "PENDING",
-              changedById: user.id,
-              publicNote: "Your report was received and is awaiting review.",
-            },
-          },
-        },
-      });
-      const claimed = await tx.imageUpload.updateMany({
-        where: { id: image.id, uploadedById: user.id, reportId: null },
-        data: { reportId: created.id },
-      });
-      if (!claimed.count) throw new Error("PHOTO_ALREADY_CLAIMED");
-      return created;
-    });
-  } catch (error) {
-    if (error instanceof Error && error.message === "PHOTO_ALREADY_CLAIMED")
-      redirect("/reports/new?error=photo");
-    throw error;
-  }
-  revalidatePath("/reports");
-  redirect(`/reports/${report.id}?submitted=1`);
-}
 
 export async function updateReportStatus(formData: FormData) {
   const user = await requireUser("ADMIN");

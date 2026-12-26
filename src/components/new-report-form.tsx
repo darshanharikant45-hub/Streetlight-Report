@@ -1,21 +1,18 @@
 "use client";
 import Image from "next/image";
-import { useRef, useState } from "react";
-import { createReport } from "@/app/actions/reports";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LocationPicker } from "@/components/location-picker";
 
 export function NewReportForm() {
-  const form = useRef<HTMLFormElement>(null);
-  const bypass = useRef(false);
+  const router = useRouter();
   const [preview, setPreview] = useState("");
-  const [photoPath, setPhotoPath] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    return () => { if (preview) URL.revokeObjectURL(preview); };
+  }, [preview]);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
-    if (bypass.current) {
-      bypass.current = false;
-      return;
-    }
     event.preventDefault();
     setError("");
     const formData = new FormData(event.currentTarget);
@@ -24,17 +21,16 @@ export function NewReportForm() {
       setError("Select the light’s location on the map before submitting.");
       return;
     }
-    if (!(file instanceof File) && !photoPath) {
+    if (!(file instanceof File) || !file.size) {
       setError("Add a photo of the faulty streetlight.");
       return;
     }
-    if (file instanceof File && file.size > 5 * 1024 * 1024) {
-      setError("Your photo must be 5 MB or smaller.");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setError("Choose a JPG, PNG or WebP photo of 5 MB or smaller.");
       return;
     }
     setPending(true);
-    if (!photoPath && file instanceof File) {
-      try {
+    try {
         const payload = new FormData();
         payload.set("photo", file);
         const response = await fetch("/api/uploads", {
@@ -44,28 +40,32 @@ export function NewReportForm() {
         const result = await response.json();
         if (!response.ok)
           throw new Error(result.error || "We couldn’t upload that photo.");
-        setPhotoPath(result.path);
-        bypass.current = true;
-        const hidden = form.current?.querySelector<HTMLInputElement>(
-          "input[name=photoPath]",
-        );
-        if (hidden) hidden.value = result.path;
-        form.current?.requestSubmit();
-      } catch (reason) {
+        const saved = await fetch("/api/reports", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            description: formData.get("description"),
+            latitude: formData.get("latitude"),
+            longitude: formData.get("longitude"),
+            landmark: formData.get("landmark"),
+            notes: formData.get("notes"),
+            photoPath: result.path,
+          }),
+        });
+        const report = await saved.json();
+        if (!saved.ok) throw new Error(report.error || "Could not submit your report.");
+        router.push(`/reports/${report.id}?submitted=1`);
+    } catch (reason) {
         setPending(false);
         setError(
           reason instanceof Error
             ? reason.message
             : "We couldn’t upload that photo.",
         );
-      }
-    } else {
-      bypass.current = true;
-      form.current?.requestSubmit();
     }
   }
   return (
-    <form ref={form} action={createReport} onSubmit={submit}>
+    <form onSubmit={submit}>
       {error && (
         <div className="form-error" role="alert">
           {error}
@@ -98,11 +98,10 @@ export function NewReportForm() {
             name="photo"
             type="file"
             accept="image/jpeg,image/png,image/webp"
-            required={!photoPath}
+            required
             onChange={(e) => {
               const f = e.target.files?.[0];
               setPreview(f ? URL.createObjectURL(f) : "");
-              setPhotoPath("");
             }}
           />
           <div className="form-help" style={{ marginTop: 7 }}>
@@ -119,7 +118,6 @@ export function NewReportForm() {
             />
           )}
         </div>
-        <input type="hidden" name="photoPath" value={photoPath} />
       </div>
       <div className="field">
         <label>

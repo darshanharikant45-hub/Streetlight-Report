@@ -4,7 +4,7 @@ import { Brand } from "@/components/brand";
 import { AuthForm } from "@/components/auth-form";
 export default async function LoginPage() {
   const session = await auth();
-  if (session) redirect(session.user.role === "ADMIN" ? "/admin" : "/reports");
+  if (session) redirect(session.user.role === "ADMIN" ? "/admin" : session.user.role === "TECHNICIAN" ? "/technician" : "/reports");
   return (
     <>
       <header className="topbar">

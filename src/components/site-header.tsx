@@ -9,7 +9,7 @@ export async function SiteHeader() {
     ? "/login"
     : session.user.role === "ADMIN"
       ? "/admin"
-      : "/reports";
+      : session.user.role === "TECHNICIAN" ? "/technician" : "/reports";
   return (
     <header className="topbar">
       <div className="container nav-row">
@@ -20,8 +20,8 @@ export async function SiteHeader() {
           </Link>
           {session ? (
             <>
-              <Link className="hide-mobile" href={href}>
-                {session.user.role === "ADMIN" ? "Dashboard" : "My reports"}
+              <Link href={href}>
+                {session.user.role === "ADMIN" || session.user.role === "TECHNICIAN" ? "Dashboard" : "My reports"}
               </Link>
               <form action={logoutAction}>
                 <button className="btn btn-outline" type="submit">
@@ -34,6 +34,7 @@ export async function SiteHeader() {
               <Link className="hide-mobile" href="/login">
                 <LogIn size={15} /> Sign in
               </Link>
+              <Link href="/technician/login">Technician login</Link>
               <Link href="/register" className="btn">
                 Report a fault
               </Link>

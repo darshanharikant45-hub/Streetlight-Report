@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   CITIZEN
   ADMIN
+  TECHNICIAN
 }
 
 enum ReportStatus {
@@ -25,6 +26,7 @@ model User {
   passwordHash  String
   role          Role           @default(CITIZEN)
   reports       FaultReport[]  @relation("Reporter")
+  assignedJobs  FaultReport[]  @relation("Technician")
   statusChanges StatusHistory[] @relation("ChangedBy")
   remarks       InternalRemark[]
   uploads       ImageUpload[]  @relation("Uploader")
@@ -37,6 +39,8 @@ model FaultReport {
   reference   String         @unique
   reporterId  String
   reporter    User           @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  technicianId String?
+  technician   User?         @relation("Technician", fields: [technicianId], references: [id], onDelete: SetNull)
   description String         @db.Text
   photoPath   String
   latitude    Float
@@ -52,6 +56,7 @@ model FaultReport {
 
   @@index([status, createdAt])
   @@index([reporterId, createdAt])
+  @@index([technicianId, status])
 }
 
 model ImageUpload {

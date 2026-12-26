@@ -51,7 +51,9 @@ export async function loginAction(
     where: { email },
     select: { role: true },
   });
-  const redirectTo = user?.role === "ADMIN" ? "/admin" : "/reports";
+  if (formData.get("portal") === "technician" && user?.role !== "TECHNICIAN")
+    return { error: "Those sign-in details don’t match a technician account." };
+  const redirectTo = user?.role === "ADMIN" ? "/admin" : user?.role === "TECHNICIAN" ? "/technician" : "/reports";
   try {
     await signIn("credentials", { email, password, redirectTo });
   } catch (error) {

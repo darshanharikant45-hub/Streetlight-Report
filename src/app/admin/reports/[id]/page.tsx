@@ -8,13 +8,16 @@ import { StatusBadge } from "@/components/citizen-report-card";
 import { ReportMap } from "@/components/report-map";
 import { addInternalRemark, updateReportStatus } from "@/app/actions/reports";
 import { ToastNotice } from "@/components/toast-notice";
+import { assignTechnician } from "@/app/actions/technician";
+import { requireUser } from "@/lib/access";
 export default async function AdminReportDetail({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ updated?: string; remark?: string }>;
+  searchParams: Promise<{ updated?: string; remark?: string; assigned?: string }>;
 }) {
+  await requireUser("ADMIN");
   const { id } = await params;
   const query = await searchParams;
   const report = await db.faultReport.findUnique({
@@ -26,9 +29,15 @@ export default async function AdminReportDetail({
     },
   });
   if (!report) notFound();
+  const technicians = await db.user.findMany({
+    where: { role: "TECHNICIAN" },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
   return (
     <AdminShell active="reports">
       {query.updated && <ToastNotice message="Report status updated." />}
+      {query.assigned && <ToastNotice message="Technician assignment saved." />}
       {query.remark && <ToastNotice message="Internal remark added." />}
       <div className="admin-title-row">
         <div>
@@ -114,6 +123,22 @@ export default async function AdminReportDetail({
           </section>
         </div>
         <aside style={{ display: "grid", gap: 16, alignContent: "start" }}>
+          <section className="panel">
+            <div className="panel-head"><h2>Assign technician</h2></div>
+            <div className="detail-content">
+              <form action={assignTechnician}>
+                <input type="hidden" name="reportId" value={report.id} />
+                <div className="field">
+                  <label htmlFor="technicianId">Technician</label>
+                  <select id="technicianId" name="technicianId" defaultValue={report.technicianId ?? ""}>
+                    <option value="">Unassigned</option>
+                    {technicians.map((tech) => <option key={tech.id} value={tech.id}>{tech.name}</option>)}
+                  </select>
+                </div>
+                <button className="btn full">Save assignment</button>
+              </form>
+            </div>
+          </section>
           <section className="panel">
             <div className="panel-head">
               <h2>Reporter details</h2>
